@@ -1,0 +1,51 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+def apiVersions = ['26.1': '0.145.1+26.1', '26.2': '0.161.1+26.2', '26.3': '0.169.0+26.3']
+if (!apiVersions.containsKey(minecraft_version)) {
+    throw new GradleException("Unsupported Minecraft version: ${minecraft_version}")
+}
+version = "${mod_version}+mc${minecraft_version}"
+group = maven_group
+base { archivesName = 'beddertogether' }
+layout.buildDirectory = file("build/${minecraft_version}")
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        beddertogether {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${apiVersions[minecraft_version]}"
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', minecraft_version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version, minecraft_version: minecraft_version, loader_version: loader_version
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+test { useJUnitPlatform() }
+jar { from('LICENSE') { rename { "${it}_BedderTogether" } } }
