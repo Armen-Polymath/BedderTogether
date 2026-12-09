@@ -49,3 +49,13 @@ java {
 }
 test { useJUnitPlatform() }
 jar { from('LICENSE') { rename { "${it}_BedderTogether" } } }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'beddertogether-test'
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true
+    }
+}
