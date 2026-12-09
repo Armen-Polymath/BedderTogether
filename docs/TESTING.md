@@ -12,9 +12,9 @@ The graphical suite checks both first-person views, camera axes in all eight com
 
 The primary configuration is the vanilla graphics pipeline with Fabric API. Minecraft 26.3 on Windows/OpenGL also passed with Sodium 0.9.3 and Iris 1.12.3, both with shaders disabled and with Complementary Reimagined r5.10.1 active. Iris logged an unknown biome uniform from the shader pack. Its lighting and shadows rendered and the suite passed. Vulkan, other shader packs, custom resource packs and broader optimization stacks were not verified.
 
-The packaged 26.3 JAR also passed a dedicated process restart check. Two fresh Fabric JVMs opened a copy of the same saved world. The pair retained its saved identity after the first shutdown, and removing one bed in the second process removed the connection from the region file.
+Each packaged JAR also passed a dedicated process restart check. For each target, two fresh Fabric JVMs opened a copy of the same saved world. The pair retained its saved identity after the first shutdown, and removing one bed in the second process removed the connection from the region file.
 
-The dedicated network suite uses one real client. Remote sleeping avatars in the screenshots are test fixtures. Two independently logged-in players, vanilla-client login, player death or dimension changes while asleep, and dedicated process restarts on 26.1 and 26.2 remain manual cases. Integrated world close and reopen and dedicated client reconnect passed on all three.
+The dedicated network suite uses one real client. Remote sleeping avatars in the screenshots are test fixtures. Two independently logged-in players, vanilla-client login, and player death or dimension changes while asleep remain manual cases. Integrated world close and reopen and dedicated client reconnect passed on all three.
 
 ## Manual checklist
 

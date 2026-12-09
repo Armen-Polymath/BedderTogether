@@ -43,3 +43,5 @@ See the [validation and manual test guide](docs/TESTING.md) for verified configu
 Use JDK 25. Run `./gradlew build -Pminecraft_version=26.1` on macOS/Linux or `./gradlew.bat build '-Pminecraft_version=26.1'` in PowerShell. Substitute 26.2 or 26.3 for the other targets. The installable JAR is under `build/<minecraft-version>/libs/`.
 
 `build` also runs the dedicated server GameTests. Run the separate graphical suite with `runClientGameTest` on a machine that can run Minecraft. The [architecture notes](docs/ARCHITECTURE.md) describe the storage and rendering adapters.
+
+The [distribution details](docs/DISTRIBUTION.md) collect the metadata and assets for a future Modrinth or CurseForge listing.
