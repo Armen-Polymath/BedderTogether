@@ -1,5 +1,6 @@
 package io.github.beddertogether.client;
 
+import io.github.beddertogether.connection.BedConnections;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -18,9 +19,11 @@ public final class BedderTogetherClient implements ClientModInitializer {
             // A fresh library for every resource reload; old meshes can be reclaimed with the old model set.
             var models = new ConcurrentHashMap<ConnectedBedBlockModel.Key, ConnectedBedBlockModel>();
             context.modifyBlockModelAfterBake().register((model, bake) -> {
-                if (!(bake.state().getBlock() instanceof BedBlock bed)) return model;
+                if (!BedConnections.isVanillaBed(bake.state())) return model;
+                BedBlock bed = (BedBlock) bake.state().getBlock();
                 ConnectedBedBlockModel wrapper = new ConnectedBedBlockModel(model, bake.state(), models);
-                models.put(ConnectedBedBlockModel.key(bed.getColor(), bake.state()), wrapper);
+                if (!bake.state().getValue(BedBlock.OCCUPIED))
+                    models.put(ConnectedBedBlockModel.key(bed.getColor(), bake.state()), wrapper);
                 return wrapper;
             });
         });

@@ -29,16 +29,21 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${apiVersions[minecraft_version]}"
-    testImplementation platform('org.junit:junit-bom:5.12.2')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    if (providers.gradleProperty('test_mods_dir').isPresent()) {
+        clientRuntimeOnly fileTree(providers.gradleProperty('test_mods_dir').get()) { include '*.jar' }
+    }
 }
 
 processResources {
     inputs.property 'version', project.version
     inputs.property 'minecraft_version', minecraft_version
+    inputs.property 'loader_version', loader_version
+    inputs.property 'api_version', apiVersions[minecraft_version]
     filesMatching('fabric.mod.json') {
-        expand version: project.version, minecraft_version: minecraft_version, loader_version: loader_version
+        expand version: project.version, minecraft_version: minecraft_version, loader_version: loader_version,
+                api_version: apiVersions[minecraft_version].tokenize('+')[0],
+                renderer_mixin: minecraft_version == '26.1'
+                    ? ', {"config": "beddertogether.render.mixins.json", "environment": "client"}' : ''
     }
 }
 tasks.withType(JavaCompile).configureEach {
@@ -50,7 +55,6 @@ java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
 }
-test { useJUnitPlatform() }
 jar { from('LICENSE') { rename { "${it}_BedderTogether" } } }
 
 fabricApi {
@@ -59,6 +63,7 @@ fabricApi {
         modId = 'beddertogether-test'
         enableGameTests = true
         enableClientGameTests = true
+        clearRunDirectory = !providers.gradleProperty('keep_client_test_files').isPresent()
         eula = true
     }
 }

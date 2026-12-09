@@ -1,1 +1,0 @@
-{"required": true, "package": "io.github.beddertogether.client.mixin", "compatibilityLevel": "JAVA_25", "client": [], "injectors": {"defaultRequire": 1}}

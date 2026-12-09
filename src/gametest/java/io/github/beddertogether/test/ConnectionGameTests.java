@@ -5,14 +5,18 @@ import io.github.beddertogether.connection.*;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public final class ConnectionGameTests {
-    private static BedBlock redBed() { return (BedBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:red_bed")); }
-    private static BedBlock blueBed() { return (BedBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:blue_bed")); }
+    private static BedBlock bed(DyeColor color) { return (BedBlock) BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(color.getName() + "_bed")); }
+    private static BedBlock redBed() { return bed(DyeColor.RED); }
+    private static BedBlock blueBed() { return bed(DyeColor.BLUE); }
     private static final BlockPos CENTRE = new BlockPos(3, 2, 3);
 
     /** Exercises the actual item placement and Mixin, including secondary use. */
@@ -58,6 +63,28 @@ public final class ConnectionGameTests {
             test.assertTrue(connection.color() == ((BedBlock) redBed()).getColor(), "First-placed red dominates");
             test.assertTrue(test.getLevel().getBlockState(second).is(blueBed()), "Underlying blue bed is unchanged");
         }
+        test.succeed();
+    }
+
+    @GameTest public void allDyeColorsCanBeDominant(GameTestHelper test) {
+        for (DyeColor color : DyeColor.values()) {
+            clear(test);
+            BlockPos first = place(test, CENTRE, bed(color), Direction.NORTH, false);
+            place(test, CENTRE.east(), bed(DyeColor.WHITE), Direction.NORTH, false);
+            BedConnection connection = BedConnections.connected(test.getLevel(), first);
+            test.assertTrue(connection != null && connection.color() == color, "First bed dominates for " + color);
+        }
+        test.succeed();
+    }
+
+    @GameTest public void explosionClearsConnections(GameTestHelper test) {
+        BlockPos first = place(test, CENTRE, redBed(), Direction.NORTH, false);
+        BlockPos second = place(test, CENTRE.east(), blueBed(), Direction.NORTH, false);
+        Vec3 center = Vec3.atCenterOf(first);
+        test.getLevel().explode(null, center.x, center.y, center.z, 1.5F, Level.ExplosionInteraction.TNT);
+        test.assertTrue(!test.getLevel().getBlockState(first).is(redBed()), "Explosion destroys its target bed");
+        test.assertTrue(BedConnections.raw(test.getLevel(), first) == null && BedConnections.raw(test.getLevel(), second) == null,
+                "Explosion clears both connection references");
         test.succeed();
     }
 
@@ -104,6 +131,37 @@ public final class ConnectionGameTests {
         BlockState state = test.getLevel().getBlockState(first);
         test.getLevel().setBlockAndUpdate(first, state.setValue(BedBlock.OCCUPIED, true));
         test.assertTrue(original != null && original.equals(BedConnections.connected(test.getLevel(), first)), "Occupancy retains pair");
+        test.succeed();
+    }
+
+    @GameTest public void twoPlayersKeepIndependentBeds(GameTestHelper test) {
+        BlockPos first = place(test, CENTRE, redBed(), Direction.NORTH, false);
+        BlockPos second = place(test, CENTRE.east(), blueBed(), Direction.NORTH, false);
+        Player left = test.makeMockPlayer(GameType.SURVIVAL);
+        Player right = test.makeMockPlayer(GameType.SURVIVAL);
+        left.startSleeping(first);
+        right.startSleeping(second);
+        test.assertTrue(left.getSleepingPos().filter(first::equals).isPresent()
+                        && right.getSleepingPos().filter(second::equals).isPresent(),
+                "Each player retains their own sleeping position");
+        test.assertTrue(test.getLevel().getBlockState(first).getValue(BedBlock.OCCUPIED)
+                        && test.getLevel().getBlockState(second).getValue(BedBlock.OCCUPIED),
+                "Both vanilla occupancy flags are set");
+        right.stopSleeping();
+        test.assertTrue(left.isSleeping() && test.getLevel().getBlockState(first).getValue(BedBlock.OCCUPIED)
+                        && !test.getLevel().getBlockState(second).getValue(BedBlock.OCCUPIED),
+                "Waking on one half leaves the other occupied");
+        test.succeed();
+    }
+
+    @GameTest public void clockwiseCandidateWinsTie(GameTestHelper test) {
+        BlockPos west = place(test, CENTRE.west(), blueBed(), Direction.NORTH, false);
+        BlockPos east = place(test, CENTRE.east(), redBed(), Direction.NORTH, false);
+        BlockPos middle = place(test, CENTRE, blueBed(), Direction.NORTH, false);
+        BedConnection connection = BedConnections.connected(test.getLevel(), middle);
+        test.assertTrue(connection != null && connection.inward(middle) == Direction.EAST
+                        && east.equals(connection.rightHead()) && BedConnections.raw(test.getLevel(), west) == null,
+                "Clockwise bed is selected when both sides are eligible");
         test.succeed();
     }
 

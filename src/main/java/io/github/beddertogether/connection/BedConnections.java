@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -24,6 +25,12 @@ public final class BedConnections {
 
     private BedConnections() {}
     public static void initialize() { /* Triggers registration on both sides. */ }
+
+    public static boolean isVanillaBed(BlockState state) {
+        if (!(state.getBlock() instanceof BedBlock)) return false;
+        Identifier key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return key != null && key.getNamespace().equals("minecraft");
+    }
 
     /** Never request or generate a missing chunk, including during rendering and chunk load events. */
     public static LevelChunk loadedChunk(Level level, BlockPos pos) {
@@ -69,7 +76,7 @@ public final class BedConnections {
     public static boolean afterPlacement(ServerLevel level, BlockPos placedPos, boolean secondaryUse) {
         if (secondaryUse) return false;
         BlockState state = level.getBlockState(placedPos);
-        if (!(state.getBlock() instanceof BedBlock)) return false;
+        if (!isVanillaBed(state)) return false;
         Direction facing = state.getValue(BedBlock.FACING);
         BlockPos head = state.getValue(BedBlock.PART) == BedPart.HEAD ? placedPos : placedPos.relative(facing);
         if (!eligible(level, head, facing)) return false;
@@ -80,10 +87,22 @@ public final class BedConnections {
             BedBlock existing = (BedBlock) level.getBlockState(candidate).getBlock();
             BlockPos leftHead = side == facing.getClockWise() ? head : candidate;
             BedConnection connection = new BedConnection(UUID.randomUUID(), leftHead, facing, existing.getColor());
-            Set<LevelChunk> chunks = chunks(level, connection);
             // Preflight every copy before making any mutation.
-            if (chunks.stream().anyMatch(chunk -> chunk.getAttachedOrElse(TYPE, ChunkConnections.EMPTY).connections().size() >= ChunkConnections.MAX_CONNECTIONS)) return false;
-            for (LevelChunk chunk : chunks) chunk.setAttached(TYPE, chunk.getAttachedOrElse(TYPE, ChunkConnections.EMPTY).with(connection));
+            Map<LevelChunk, ChunkConnections> updates = new LinkedHashMap<>();
+            for (LevelChunk chunk : chunks(level, connection)) {
+                ChunkConnections current = chunk.getAttachedOrElse(TYPE, ChunkConnections.EMPTY);
+                if (current.connections().size() >= ChunkConnections.MAX_CONNECTIONS) return false;
+                // A stale copy may mention a position in another chunk that has already forgotten it.
+                for (BlockPos pos : connection.positions()) {
+                    BedConnection old = current.at(pos);
+                    if (old != null) {
+                        if (validate(level, old) != Validity.INVALID) return false;
+                        current = current.without(old.id());
+                    }
+                }
+                updates.put(chunk, current.with(connection));
+            }
+            updates.forEach((chunk, data) -> chunk.setAttached(TYPE, data));
             return true;
         }
         return false;
@@ -94,7 +113,7 @@ public final class BedConnections {
         LevelChunk hc = loadedChunk(level, head), fc = loadedChunk(level, foot);
         if (hc == null || fc == null) return false;
         BlockState hs = hc.getBlockState(head), fs = fc.getBlockState(foot);
-        if (!(hs.getBlock() instanceof BedBlock) || fs.getBlock() != hs.getBlock()
+        if (!isVanillaBed(hs) || fs.getBlock() != hs.getBlock()
                 || hs.getValue(BedBlock.FACING) != facing || fs.getValue(BedBlock.FACING) != facing
                 || hs.getValue(BedBlock.PART) != BedPart.HEAD || fs.getValue(BedBlock.PART) != BedPart.FOOT) return false;
         for (BlockPos pos : List.of(head, foot)) {
