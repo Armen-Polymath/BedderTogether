@@ -20,6 +20,9 @@ loom {
         }
     }
 }
+sourceSets.client.java.srcDir("src/versions/${minecraft_version}/client/java")
+sourceSets.client.resources.srcDir("src/versions/${minecraft_version}/client/resources")
+if (minecraft_version != '26.1') sourceSets.client.java.srcDir('src/versions/modern/client/java')
 
 repositories { mavenCentral() }
 dependencies {
@@ -55,7 +58,9 @@ fabricApi {
         createSourceSet = true
         modId = 'beddertogether-test'
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
         eula = true
     }
 }
+sourceSets.gametest.java.srcDir(minecraft_version == '26.1'
+        ? 'src/versions/26.1/gametest/java' : 'src/versions/modern/gametest/java')

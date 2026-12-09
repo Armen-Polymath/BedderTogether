@@ -8,7 +8,7 @@
   "contact": {"sources": "https://github.com/Armen-Polymath/BedderTogether", "issues": "https://github.com/Armen-Polymath/BedderTogether/issues"},
   "license": "MIT",
   "environment": "*",
-  "entrypoints": {"main": ["io.github.beddertogether.BedderTogether"]},
-  "mixins": ["beddertogether.mixins.json"],
+  "entrypoints": {"main": ["io.github.beddertogether.BedderTogether"], "client": ["io.github.beddertogether.client.BedderTogetherClient"]},
+  "mixins": ["beddertogether.mixins.json", {"config": "beddertogether.client.mixins.json", "environment": "client"}, {"config": "beddertogether.render.mixins.json", "environment": "client"}],
   "depends": {"fabricloader": ">=${loader_version}", "minecraft": "=${minecraft_version}", "java": ">=25", "fabric-api": "*"}
 }

@@ -4,5 +4,5 @@
   "version": "1.0.0",
   "name": "Bedder Together development tests",
   "environment": "*",
-  "entrypoints": {"fabric-gametest": ["io.github.beddertogether.test.ConnectionGameTests"]}
+  "entrypoints": {"fabric-gametest": ["io.github.beddertogether.test.ConnectionGameTests"], "fabric-client-gametest": ["io.github.beddertogether.test.VisualGameTest"]}
 }

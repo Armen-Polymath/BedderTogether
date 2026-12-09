@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.beddertogether.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ConnectedBedRenderStateMixin", "ConnectedBedRendererMixin"],
+  "injectors": {"defaultRequire": 1}
+}

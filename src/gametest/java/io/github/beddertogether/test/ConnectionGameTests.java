@@ -23,6 +23,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public final class ConnectionGameTests {
+    private static BedBlock redBed() { return (BedBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:red_bed")); }
+    private static BedBlock blueBed() { return (BedBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:blue_bed")); }
     private static final BlockPos CENTRE = new BlockPos(3, 2, 3);
 
     /** Exercises the actual item placement and Mixin, including secondary use. */
@@ -49,32 +51,32 @@ public final class ConnectionGameTests {
     @GameTest public void connectionsAllDirectionsAndBothSides(GameTestHelper test) {
         for (Direction facing : Direction.Plane.HORIZONTAL) for (int sign : new int[]{1, -1}) {
             clear(test);
-            BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, facing, false);
-            BlockPos second = place(test, CENTRE.relative(facing.getClockWise(), sign), (BedBlock) Blocks.BLUE_BED, facing, false);
+            BlockPos first = place(test, CENTRE, (BedBlock) redBed(), facing, false);
+            BlockPos second = place(test, CENTRE.relative(facing.getClockWise(), sign), (BedBlock) blueBed(), facing, false);
             BedConnection connection = BedConnections.connected(test.getLevel(), first);
             test.assertTrue(connection != null && connection.equals(BedConnections.connected(test.getLevel(), second)), "Both beds have one reciprocal pair");
-            test.assertTrue(connection.color() == ((BedBlock) Blocks.RED_BED).getColor(), "First-placed red dominates");
-            test.assertTrue(test.getLevel().getBlockState(second).is(Blocks.BLUE_BED), "Underlying blue bed is unchanged");
+            test.assertTrue(connection.color() == ((BedBlock) redBed()).getColor(), "First-placed red dominates");
+            test.assertTrue(test.getLevel().getBlockState(second).is(blueBed()), "Underlying blue bed is unchanged");
         }
         test.succeed();
     }
 
     @GameTest public void sneakPlacementStaysSeparate(GameTestHelper test) {
-        BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        BlockPos second = place(test, CENTRE.east(), (BedBlock) Blocks.RED_BED, Direction.NORTH, true);
-        test.getLevel().updateNeighborsAt(first, Blocks.RED_BED);
+        BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+        BlockPos second = place(test, CENTRE.east(), (BedBlock) redBed(), Direction.NORTH, true);
+        test.getLevel().updateNeighborsAt(first, redBed());
         BedConnections.validateChunk(test.getLevel(), test.getLevel().getChunkAt(first));
         test.assertTrue(BedConnections.raw(test.getLevel(), first) == null && BedConnections.raw(test.getLevel(), second) == null, "Sneak pair stays separate after updates and validation");
         test.succeed();
     }
 
     @GameTest public void thirdAndFourthBedsFormTwoPairs(GameTestHelper test) {
-        BlockPos first = place(test, new BlockPos(1,2,3), (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        place(test, new BlockPos(2,2,3), (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
+        BlockPos first = place(test, new BlockPos(1,2,3), (BedBlock) redBed(), Direction.NORTH, false);
+        place(test, new BlockPos(2,2,3), (BedBlock) redBed(), Direction.NORTH, false);
         BedConnection original = BedConnections.connected(test.getLevel(), first);
-        BlockPos third = place(test, new BlockPos(3,2,3), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        BlockPos third = place(test, new BlockPos(3,2,3), (BedBlock) blueBed(), Direction.NORTH, false);
         test.assertTrue(BedConnections.raw(test.getLevel(), third) == null, "Third bed stays single");
-        place(test, new BlockPos(4,2,3), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        place(test, new BlockPos(4,2,3), (BedBlock) blueBed(), Direction.NORTH, false);
         test.assertTrue(original.equals(BedConnections.connected(test.getLevel(), first)), "Existing pair is unchanged");
         test.assertTrue(BedConnections.connected(test.getLevel(), third) != null && !original.equals(BedConnections.connected(test.getLevel(), third)), "Fourth bed forms a separate pair");
         test.succeed();
@@ -83,21 +85,21 @@ public final class ConnectionGameTests {
     @GameTest public void commandRemovalEverySectionAndSide(GameTestHelper test) {
         for (int side = 0; side < 2; side++) for (boolean head : new boolean[]{true, false}) {
             clear(test);
-            BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-            BlockPos second = place(test, CENTRE.east(), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+            BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+            BlockPos second = place(test, CENTRE.east(), (BedBlock) blueBed(), Direction.NORTH, false);
             BlockPos removed = side == 0 ? first : second;
             if (!head) removed = removed.south();
             // Flag 2 suppresses neighbour updates, like a low-level command/mod replacement.
             test.getLevel().setBlock(removed, Blocks.AIR.defaultBlockState(), 2);
             test.assertTrue(BedConnections.raw(test.getLevel(), side == 0 ? second : first) == null, "Other bed loses metadata immediately");
-            test.assertTrue(test.getLevel().getBlockState(side == 0 ? second : first).is(side == 0 ? Blocks.BLUE_BED : Blocks.RED_BED), "Surviving bed identity preserved");
+            test.assertTrue(test.getLevel().getBlockState(side == 0 ? second : first).is(side == 0 ? blueBed() : redBed()), "Surviving bed identity preserved");
         }
         test.succeed();
     }
 
     @GameTest public void occupancyDoesNotDisconnect(GameTestHelper test) {
-        BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        place(test, CENTRE.east(), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+        place(test, CENTRE.east(), (BedBlock) blueBed(), Direction.NORTH, false);
         BedConnection original = BedConnections.connected(test.getLevel(), first);
         BlockState state = test.getLevel().getBlockState(first);
         test.getLevel().setBlockAndUpdate(first, state.setValue(BedBlock.OCCUPIED, true));
@@ -108,20 +110,20 @@ public final class ConnectionGameTests {
     @GameTest public void mismatchedFacingAndAlignmentStaySingle(GameTestHelper test) {
         for (Direction secondFacing : List.of(Direction.SOUTH, Direction.EAST, Direction.WEST)) {
             clear(test);
-            BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-            place(test, CENTRE.east(2), (BedBlock) Blocks.BLUE_BED, secondFacing, false);
+            BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+            place(test, CENTRE.east(2), (BedBlock) blueBed(), secondFacing, false);
             test.assertTrue(BedConnections.raw(test.getLevel(), first) == null, "Perpendicular or reversed bed remains separate");
         }
         clear(test);
-        BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        place(test, CENTRE.east().north(), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+        place(test, CENTRE.east().north(), (BedBlock) blueBed(), Direction.NORTH, false);
         test.assertTrue(BedConnections.raw(test.getLevel(), first) == null, "Offset bed stays separate");
         test.succeed();
     }
 
     @GameTest public void persistenceCodecRestoresPair(GameTestHelper test) {
-        BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        place(test, CENTRE.east(), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+        place(test, CENTRE.east(), (BedBlock) blueBed(), Direction.NORTH, false);
         var chunk = test.getLevel().getChunkAt(first);
         ChunkConnections data = chunk.getAttached(BedConnections.TYPE);
         var encoded = ChunkConnections.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
@@ -132,8 +134,8 @@ public final class ConnectionGameTests {
     }
 
     @GameTest public void staleMetadataCannotConnectReplacement(GameTestHelper test) {
-        BlockPos first = place(test, CENTRE, (BedBlock) Blocks.RED_BED, Direction.NORTH, false);
-        BlockPos second = place(test, CENTRE.east(), (BedBlock) Blocks.BLUE_BED, Direction.NORTH, false);
+        BlockPos first = place(test, CENTRE, (BedBlock) redBed(), Direction.NORTH, false);
+        BlockPos second = place(test, CENTRE.east(), (BedBlock) blueBed(), Direction.NORTH, false);
         var chunk = test.getLevel().getChunkAt(first);
         ChunkConnections stale = chunk.getAttached(BedConnections.TYPE);
         test.getLevel().setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
