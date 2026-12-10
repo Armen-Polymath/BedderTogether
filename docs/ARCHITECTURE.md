@@ -38,6 +38,8 @@ The bed's facing points from its foot toward its head. Clockwise from facing is 
 
 After vanilla places the player model on the mattress, local Y runs along its length and local negative Z points up. Roll is applied around local Y with opposite signs for the two halves. A small lift and arm adjustment clear the mattress. Body, skin layers, and equipment share the pose stack. The first-person camera uses local negative Z for its viewing direction toward the partner and local Y for screen-up toward the pillow. The final quaternion comes from that basis. Camera and body use the same eight-tick eased transition. When the connection or sleep state ends, vanilla's next camera update restores its rotation, position, and frustum.
 
+Vanilla normally renders the camera's own body when the player sleeps. For the inward first-person view, world rendering skips that exception so the sleeper's head, skin layers, and equipment do not cover the camera. The partner and third-person poses still use the full model.
+
 ## References
 
 - [Fabric 26.1 tooling and rendering changes](https://fabricmc.net/2026/03/14/261.html)

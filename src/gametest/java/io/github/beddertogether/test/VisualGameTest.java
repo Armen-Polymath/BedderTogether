@@ -68,6 +68,7 @@ public final class VisualGameTest implements FabricClientGameTest {
             world.getServer().runCommand("tp @a 2.8 3 2.8 145 38");
             context.waitTicks(6);
             capture(context, "inward-sleeping-armored");
+            SleepingCameraViewTest.verify(context, 900000, 900001);
             context.runOnClient(client -> client.level.removeEntity(900000, Entity.RemovalReason.DISCARDED));
             world.getServer().runCommand("time set midnight");
             world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().startSleeping(LEFT));

@@ -22,7 +22,10 @@ loom {
 }
 sourceSets.client.java.srcDir("src/versions/${minecraft_version}/client/java")
 sourceSets.client.resources.srcDir("src/versions/${minecraft_version}/client/resources")
-if (minecraft_version != '26.1') sourceSets.client.java.srcDir('src/versions/modern/client/java')
+if (minecraft_version != '26.1') {
+    sourceSets.client.java.srcDir('src/versions/modern/client/java')
+    sourceSets.client.resources.srcDir('src/versions/modern/client/resources')
+}
 
 repositories { mavenCentral() }
 dependencies {
@@ -41,9 +44,7 @@ processResources {
     inputs.property 'api_version', apiVersions[minecraft_version]
     filesMatching('fabric.mod.json') {
         expand version: project.version, minecraft_version: minecraft_version, loader_version: loader_version,
-                api_version: apiVersions[minecraft_version].tokenize('+')[0],
-                renderer_mixin: minecraft_version == '26.1'
-                    ? ', {"config": "beddertogether.render.mixins.json", "environment": "client"}' : ''
+                api_version: apiVersions[minecraft_version].tokenize('+')[0]
     }
 }
 tasks.withType(JavaCompile).configureEach {
