@@ -14,4 +14,4 @@
 
 Use the [README](../README.md) for the full description and the actual [in-game captures](screenshots/) for the gallery. The two sleepers shown in the gallery are client test avatars.
 
-The [GitHub release](https://github.com/Armen-Polymath/BedderTogether/releases/tag/v1.0.0) is the source of the three installable files, their SHA-256 checksums, and the release notes. The build provides separate source archives for developers.
+The [latest GitHub release](https://github.com/Armen-Polymath/BedderTogether/releases/latest) contains the three installable files, their SHA-256 checksums, and the release notes. The build provides separate source archives for developers.

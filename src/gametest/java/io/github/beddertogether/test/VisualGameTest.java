@@ -9,12 +9,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -29,6 +36,7 @@ public final class VisualGameTest implements FabricClientGameTest {
 
     @Override public void runTest(ClientGameTestContext context) {
         verifyCameraAxes();
+        context.runOnClient(client -> SleepingArmPoseTest.verify(client.getEntityModels()));
         TestWorldSave save;
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             save = world.getWorldSave();
@@ -49,20 +57,18 @@ public final class VisualGameTest implements FabricClientGameTest {
             context.waitFor(client -> BedConnections.connected(client.level, LEFT) != null);
             context.waitTicks(12);
             capture(context, "connected-and-separate");
-            context.runOnClient(client -> {
-                for (int i = 0; i < 2; i++) {
-                    RemotePlayer avatar = new RemotePlayer(client.level, new GameProfile(new UUID(0, i + 1), "Sleeper" + i));
-                    avatar.setId(900000 + i);
-                    avatar.startSleeping(i == 0 ? LEFT : RIGHT);
-                    client.level.addEntity(avatar);
-                }
-            });
+            context.runOnClient(client -> placeSleepers(client.level, false, false));
             context.waitTicks(12);
             capture(context, "inward-sleeping-test-avatars");
             world.getServer().runCommand("tp @a 2.8 3 2.8 145 38");
             context.waitTicks(6);
             capture(context, "inward-sleeping-close");
-            context.runOnClient(client -> client.level.removeEntity(900000, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+            context.runOnClient(client -> placeSleepers(client.level, true, true));
+            context.waitTicks(12);
+            world.getServer().runCommand("tp @a 2.8 3 2.8 145 38");
+            context.waitTicks(6);
+            capture(context, "inward-sleeping-armored");
+            context.runOnClient(client -> client.level.removeEntity(900000, Entity.RemovalReason.DISCARDED));
             world.getServer().runCommand("time set midnight");
             world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().startSleeping(LEFT));
             context.waitFor(client -> client.player.getSleepingPos().filter(LEFT::equals).isPresent());
@@ -101,6 +107,30 @@ public final class VisualGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.player.isSleeping() && VisualTestPlatform.camera(client).upVector().y() > 0.99);
         }
         verifyDedicatedTracking(context);
+    }
+
+    private static void placeSleepers(ClientLevel level, boolean swapSides, boolean armored) {
+        level.removeEntity(900000, Entity.RemovalReason.DISCARDED);
+        level.removeEntity(900001, Entity.RemovalReason.DISCARDED);
+        for (int i = 0; i < 2; i++) {
+            int entityId = 900000 + i;
+            boolean slim = (i == 0) != swapSides;
+            // These UUIDs select the same default skin with the two different baked arm widths.
+            GameProfile profile = new GameProfile(new UUID(0, slim ? 1 : 10), slim ? "SlimSleeper" : "ClassicSleeper");
+            var avatar = new RemotePlayer(level, profile) {
+                @Override public boolean isModelPartShown(PlayerModelPart part) {
+                    return part == PlayerModelPart.LEFT_SLEEVE || part == PlayerModelPart.RIGHT_SLEEVE;
+                }
+            };
+            if (avatar.getSkin().model() != (slim ? PlayerModelType.SLIM : PlayerModelType.WIDE))
+                throw new AssertionError("Wrong arm width for screenshot fixture " + profile.name());
+            avatar.setId(entityId);
+            if (armored) avatar.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            avatar.startSleeping(i == 0 ? LEFT : RIGHT);
+            level.addEntity(avatar);
+            if (!avatar.isSleeping() || level.getEntity(entityId) != avatar)
+                throw new AssertionError("Could not place sleeping fixture " + profile.name());
+        }
     }
 
     private static void verifyCameraAxes() {

@@ -2,13 +2,15 @@
 
 ## Automated coverage
 
-The 1.0.0 build passed all 13 server GameTests and the graphical suite on each target (26.1, 26.2, and 26.3). The tests used Java 25 and Windows/OpenGL.
+The 1.0.0 and 1.0.1 builds passed all 13 server GameTests and the graphical suite on each target (26.1, 26.2, and 26.3). The tests used Java 25 and Windows/OpenGL. The 1.0.1 arm regression also failed as expected against the original 26.3 pose before the fix.
 
 Run `./gradlew build runClientGameTest -Pminecraft_version=<version>` on a machine that can run Minecraft. Windows PowerShell uses `./gradlew.bat` and quotes the property argument. The **build** task runs Fabric's dedicated server GameTests. The **runClientGameTest** task launches a real client and writes screenshots under `build/run/clientGameTest/screenshots/`.
 
 The server suite verifies actual bed item placement, both sides and all facings, sneak placement, invalid alignment, clockwise tie breaking, a third and fourth bed, all sixteen dominant colours, removal of either section, TNT, independent occupancy, and connection serialization and cleanup.
 
 The graphical suite checks both first-person views, camera axes in all eight combinations, wake and disconnection recovery, and synchronization when reopening a saved world. It renders all colours in a test world and captures two inward-facing client test avatars. A separate local dedicated server test checks a pair spanning four chunks, initial tracking after reconnecting, and synced removal.
+
+The sleeping-arm regression checks the baked three-pixel and four-pixel player and chestplate models on both sides. It checks that the upper arm stays on the shoulder and the lower arm bends from torso depth without sinking significantly below it, then reuses each model in a standing pose to check for stale transforms. The in-game fixtures show [both arm widths with sleeves visible](screenshots/inward-sleeping.png), then [swap sides and equip chestplates](screenshots/inward-sleeping-armored.png).
 
 The primary configuration is the vanilla graphics pipeline with Fabric API. Minecraft 26.3 on Windows/OpenGL also passed with Sodium 0.9.3 and Iris 1.12.3, both with shaders disabled and with Complementary Reimagined r5.10.1 active. Iris logged an unknown biome uniform from the shader pack. Its lighting and shadows rendered and the suite passed. Vulkan, other shader packs, custom resource packs and broader optimization stacks were not verified.
 
